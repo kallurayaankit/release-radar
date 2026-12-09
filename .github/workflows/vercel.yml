@@ -9,8 +9,8 @@ jobs:
       run:
         working-directory: vercel
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -22,10 +22,11 @@ jobs:
       - name: Keep only case names and outcomes
         if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && (steps.tests.outcome == 'success' || steps.tests.outcome == 'failure') }}
         run: python scripts/compact-junit.py results.xml junit.xml
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && hashFiles('vercel/junit.xml') != '' }}
         with:
           name: junit-results-${{ github.run_attempt }}
           path: vercel/junit.xml
           retention-days: 30
+          archive: true
       - run: npm run build
