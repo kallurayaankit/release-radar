@@ -4,6 +4,7 @@ import {fromBufferPromise} from 'yauzl';
 const mib = 1024 * 1024;
 const maxHtml = 4 * mib, maxExpanded = 16 * mib;
 const statuses = new Set(['passed','failed','skipped','timedOut','interrupted']);
+const verdicts = new Set(['expected','unexpected','flaky','skipped']);
 const embedded = /(?:<template\s+id=["']playwrightReportBase64["'][^>]*>\s*|<script\s+id=["']playwrightReportBase64["'][^>]*>\s*|window\.playwrightReportBase64\s*=\s*["'])data:application\/zip;base64,([A-Za-z0-9+/=]+)/;
 
 export function pinnedReportUrl(input) {
@@ -26,7 +27,7 @@ async function bounded(stream,limit) {
   return Buffer.concat(parts);
 }
 
-export async function inspectReport(html,title) {
+async function readReport(html,title) {
   if (html.length > maxHtml) throw Error('Playwright report exceeds 4 MiB.');
   const encoded = embedded.exec(html.toString('utf8'))?.[1];
   if (!encoded) throw Error('Expected a Playwright HTML report with an embedded report archive.');
@@ -47,38 +48,58 @@ export async function inspectReport(html,title) {
     };
     const index = await read('report.json');
     if (!Array.isArray(index.files) || index.files.length > 499) throw Error('Invalid Playwright report index.');
-    const seen = new Set(), rows = [];
+    const seen = new Set(), tests = [];
+    let matches = 0;
     for (const file of index.files) {
       if (!/^[\w-]{1,100}$/.test(file.fileId) || seen.has(file.fileId)) throw Error('Invalid or repeated Playwright file ID.');
       seen.add(file.fileId);
       const detail = await read(file.fileId+'.json');
       if (!Array.isArray(detail.tests)) throw Error('Invalid Playwright test list.');
       for (const entry of detail.tests) {
-        if (entry.title !== title) continue;
+        if (title !== undefined && entry.title !== title) continue;
         const location = entry.location;
         if (!location || typeof location.file !== 'string' || !location.file || location.file.length>500 ||
             !Number.isSafeInteger(location.line) || location.line<1 || !Number.isSafeInteger(location.column) ||
             typeof entry.projectName !== 'string' || entry.projectName.length>200 ||
             !Array.isArray(entry.path) || entry.path.length>64 || entry.path.some(v=>typeof v!=='string'||v.length>500) ||
-            !Array.isArray(entry.results)) throw Error('Incomplete Playwright test location or outcome.');
-        for (const attempt of entry.results) {
-          if (!statuses.has(attempt.status) || rows.length>=500) throw Error('Unsupported outcome or too many matching attempts.');
-          rows.push({file:location.file.replaceAll('\\','/'),name:title,project:entry.projectName,line:location.line,
-            column:location.column,suitePath:entry.path,outcome:attempt.status});
-        }
+            !Array.isArray(entry.results) || typeof entry.title !== 'string' || entry.title.length>500 ||
+            (title===undefined && !verdicts.has(entry.outcome))) throw Error('Incomplete Playwright test location or outcome.');
+        matches += entry.results.length;
+        if (matches>(title===undefined ? 40000 : 500) || tests.length>=10000) throw Error('Too many matching tests or attempts.');
+        const attempts = entry.results.map(attempt=>{
+          if (!statuses.has(attempt.status)) throw Error('Unsupported Playwright attempt outcome.');
+          return attempt.status;
+        });
+        tests.push({location:{file:location.file.replaceAll('\\','/'),name:entry.title,project:entry.projectName,
+          line:location.line,column:location.column,suitePath:entry.path},verdict:entry.outcome,attempts});
       }
     }
-    return {rows,sha256:createHash('sha256').update(html).digest('hex')};
+    return {tests,reportErrors:Array.isArray(index.errors)?index.errors.length:null,sha256:createHash('sha256').update(html).digest('hex')};
   } finally { zip.close(); }
 }
 
-export async function fetchRunnerReport(input,title,fetchImpl=fetch) {
+export async function inspectReport(html,title) {
+  const report = await readReport(html,title);
+  const rows = report.tests.flatMap(({location,attempts})=>attempts.map(outcome=>({...location,outcome})));
+  return {rows,sha256:report.sha256};
+}
+
+async function fetchHtml(input,fetchImpl) {
   const ref = pinnedReportUrl(input);
   const response = await fetchImpl(ref,{redirect:'error',signal:AbortSignal.timeout(10000)});
   if (!response.ok || !response.body) throw Error('Cannot read the public report (HTTP '+response.status+').');
   if (Number(response.headers.get('content-length'))>maxHtml) throw Error('Playwright report exceeds 4 MiB.');
-  const bytes = await bounded(response.body,maxHtml);
+  return {ref,bytes:await bounded(response.body,maxHtml)};
+}
+
+export async function fetchRunnerReport(input,title,fetchImpl=fetch) {
+  const {ref,bytes} = await fetchHtml(input,fetchImpl);
   return {ref,...await inspectReport(bytes,title)};
+}
+
+export async function fetchPlaywrightRun(input,fetchImpl=fetch) {
+  const {ref,bytes} = await fetchHtml(input,fetchImpl);
+  return {ref,...await readReport(bytes)};
 }
 
 export function summarizeRunner(report) {

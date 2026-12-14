@@ -25,6 +25,7 @@
       <p>Choose Streamable HTTP in your MCP client and enter <code>https://releaseradar-lime.vercel.app/api/mcp</code>. Reports supplied to this endpoint are processed on the server.</p>
       <p>Try asking “Read the checkout example, compare the runs, and investigate the missing test using the supplied diff.”</p>
       <p>Have a public Playwright HTML report? Ask your client to call <code>inspect_playwright_test</code> with an exact test title and the raw GitHub report URL at a full commit SHA. It returns recorded attempts, source locations, and a SHA-256 fingerprint. For a missing JUnit case, pass the same URL as <code>publicReportUrl</code> to <code>investigate_missing_test</code>.</p>
+      <p>Use <code>compare_playwright_runs</code> for two native Playwright reports, or read <code>releaseradar://examples/playwright-comparison</code> for a public example.</p>
     </details>
     <p>Compare a baseline with a candidate build to see which tests need attention. Files are processed in this browser.</p>
     <section class="api-card" aria-labelledby="actions-title">
@@ -56,6 +57,29 @@
       <p id="range" role="status"></p>
       <button id="previous">Previous</button> <button id="next">Next</button> <button id="download">Download full comparison</button>
     </section>
+    <section class="api-card" aria-labelledby="playwright-title">
+      <h2 id="playwright-title">Compare Playwright reports</h2>
+      <p>Use two public Playwright HTML reports from raw GitHub URLs pinned to full commit SHAs. For sharded jobs, compare the merged reports when available.</p>
+      <form id="pw-form">
+        <div class="report-inputs">
+          <label>Baseline Playwright report<input name="baselineUrl" type="url" maxlength="1000" required></label>
+          <label>Candidate Playwright report<input name="candidateUrl" type="url" maxlength="1000" required></label>
+        </div>
+        <div class="action-row"><button class="primary" type="submit">Compare Playwright reports</button><button id="pw-example" type="button">Try archived CI runs</button></div>
+      </form>
+      <p id="pw-status" role="status"></p>
+      <div id="pw-results" hidden>
+        <h3>Report differences</h3>
+        <p id="pw-counts"></p>
+        <ul id="pw-projects"></ul>
+        <details><summary>Report sources</summary><ul id="pw-sources"></ul></details>
+        <div class="report-scroll">
+          <table aria-label="Playwright test differences"><thead><tr><th scope="col">Test</th><th scope="col">Baseline</th><th scope="col">Candidate</th><th scope="col">Finding</th></tr></thead><tbody id="pw-rows"></tbody></table>
+        </div>
+        <p id="pw-page"></p>
+        <div class="action-row"><button id="pw-previous" type="button">Previous findings</button><button id="pw-next" type="button">Next findings</button></div>
+      </div>
+    </section>
   </div></main>
-  <script type="module" src="spatial.js"></script><script type="module" src="compare.js"></script>
+  <script type="module" src="spatial.js"></script><script type="module" src="compare.js"></script><script type="module" src="compare-playwright.js"></script>
 </body></html>

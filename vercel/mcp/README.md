@@ -21,4 +21,9 @@ Ask your assistant to read `releaseradar://examples/checkout`, compare the two r
 
 - **trace_test_history** takes up to 12 reports, oldest first, and returns the last supplied run containing the test, its outcome in each run and the number of trailing reports where it was absent. The hosted request size limit is 250,000 bytes.
 
-Run `node --test tests/mcp.test.mjs` from `vercel` for the protocol smoke test and synthetic investigation cases.
+- **compare_playwright_runs** reads two public Playwright HTML reports via raw GitHub URLs at full commit SHAs. Match keys include browser project, source file, suite path, and title. The output distinguishes Playwright's verdict from individual execution attempts and identifies projects with no reported tests on one side. It includes report-level error counts, source hashes, and paged findings. Changes in source line alone keep the same identity. Multiple locations for a title within the same project, file and suite make that identity ambiguous.
+- **inspect_playwright_test** reads matching attempts for one exact title from a pinned public Playwright report. The same report URL can be used as evidence in `investigate_missing_test`.
+
+Use `releaseradar://examples/playwright-comparison` for a real archived comparison or open **Compare runs** on the site and choose **Try archived CI runs**. Each report must contain the Playwright HTML reporter's embedded data. For sharded jobs, use HTML reports generated from merged results. A missing project or test may warrant checking job completion, filters, shard uploads, or suite changes.
+
+Run `node --test tests/mcp.test.mjs tests/playwright-*.test.mjs` from `vercel` for the protocol and investigation smoke tests.
