@@ -136,3 +136,6 @@ form.addEventListener('input',()=>{
 byId('pw-example').addEventListener('click',()=>compare(0,{example:true,start:true}));
 next.addEventListener('click',()=>compare(nextOffset,{filter:selectedFinding}));
 previous.addEventListener('click',()=>compare(Math.max(0,offset-pageSize),{filter:selectedFinding}));
+if (new URLSearchParams(location.search).get('example')==='playwright' && !location.hash) {
+  compare(0,{example:true,start:true});
+}
