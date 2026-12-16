@@ -27,6 +27,11 @@ test('compares browser project presence, expected failures, attempt changes and 
   assert.equal(result.candidate.reportErrors,1);
   const flaky=result.rows.find(row=>row.name==='retries');
   assert.deepEqual(flaky.candidate.attempts,{failed:1,passed:1});
+  const scoped=comparePlaywrightRuns(baseline,candidate,{findingFilter:'Project absent from candidate',limit:1});
+  assert.equal(scoped.matching,1);
+  assert.equal(scoped.rows[0].project,'webkit');
+  assert.deepEqual(scoped.counts,result.counts);
+  assert.equal(scoped.nextOffset,null);
 });
 
 test('native report comparison works via MCP and keeps totals across pages',async()=>{

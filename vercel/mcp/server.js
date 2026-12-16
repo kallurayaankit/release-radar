@@ -69,7 +69,8 @@ export function createServer({githubToken,fetchReport=fetchRunnerReport,fetchRun
   },async({publicReportUrl,name})=>result(summarizeRunner(await fetchReport(publicReportUrl,name))));
   server.registerTool('compare_playwright_runs',{
     description:'Compare two public Playwright HTML reports by project, source file, suite and exact title. Returns Playwright verdicts, retry outcomes and projects missing from either report. Report absence alone cannot establish why a test is missing.',
-    inputSchema:z.object({baselineUrl:publicReportUrl,candidateUrl:publicReportUrl,...paging}),
+    inputSchema:z.object({baselineUrl:publicReportUrl,candidateUrl:publicReportUrl,...paging,
+      findingFilter:z.string().min(1).max(100).optional().describe('Exact finding label from counts. Filters paged rows while retaining overall counts.')}),
     outputSchema:playwrightComparison,annotations:{...annotations,openWorldHint:true}
   },async({baselineUrl,candidateUrl,...options})=>{
     const [baseline,candidate] = await Promise.all([fetchRun(baselineUrl),fetchRun(candidateUrl)]);

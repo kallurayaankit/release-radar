@@ -36,7 +36,7 @@ function observations(entry) {
     verdicts:entry.verdicts,attempts:entry.attempts} : null;
 }
 
-export function comparePlaywrightRuns(baseline,candidate,{offset=0,limit=25,changesOnly=true}={}) {
+export function comparePlaywrightRuns(baseline,candidate,{offset=0,limit=25,changesOnly=true,findingFilter}={}) {
   const a=index(baseline),b=index(candidate);
   const projects=new Map([...new Set([...a.projects.keys(),...b.projects.keys()])].map(name=>[name,{
     name,baseline:a.projects.get(name)||0,candidate:b.projects.get(name)||0
@@ -48,7 +48,7 @@ export function comparePlaywrightRuns(baseline,candidate,{offset=0,limit=25,chan
     const {project,file,suitePath,name}=before||after;
     const finding=findings(before,after,projects.get(project));
     counts[finding]=(counts[finding]||0)+1;
-    if (changesOnly && finding==='Unchanged') continue;
+    if (findingFilter ? finding!==findingFilter : (changesOnly && finding==='Unchanged')) continue;
     if (matching++<offset || rows.length>=limit) continue;
     rows.push({project,file,suitePath,name,finding,baseline:observations(before),candidate:observations(after)});
   }

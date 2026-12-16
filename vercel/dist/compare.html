@@ -17,18 +17,24 @@
     #comparison small {display:block}
   </style>
 </head>
-<body class="api-page">
+<body class="api-page comparison-page">
   <header class="bar"><a class="brand" href="./">ReleaseRadar</a><div class="top-actions"></div></header>
   <main class="api-main"><div id="comparison">
-    <h1>Compare test runs</h1>
-    <details><summary>Connect an MCP client</summary>
+    <header class="compare-heading">
+      <div><h1>Compare test runs</h1>
+      <p>See which checks changed, disappeared or needed another attempt.</p></div>
+      <div class="compare-orbit" aria-hidden="true"><i></i><b></b></div>
+    </header>
+    <nav class="source-picker" aria-label="Comparison source">
+      <a href="#playwright-title">Playwright</a><a href="#actions-title">GitHub Actions</a><a href="#junit-title">JUnit XML</a><a href="#mcp-guide">MCP</a>
+    </nav>
+    <section class="api-card" id="mcp-guide" hidden><h2>Connect an MCP client</h2>
       <p>Choose Streamable HTTP in your MCP client and enter <code>https://releaseradar-lime.vercel.app/api/mcp</code>. Reports supplied to this endpoint are processed on the server.</p>
       <p>Try asking “Read the checkout example, compare the runs, and investigate the missing test using the supplied diff.”</p>
       <p>Have a public Playwright HTML report? Ask your client to call <code>inspect_playwright_test</code> with an exact test title and the raw GitHub report URL at a full commit SHA. It returns recorded attempts, source locations, and a SHA-256 fingerprint. For a missing JUnit case, pass the same URL as <code>publicReportUrl</code> to <code>investigate_missing_test</code>.</p>
       <p>Use <code>compare_playwright_runs</code> for two native Playwright reports, or read <code>releaseradar://examples/playwright-comparison</code> for a public example.</p>
-    </details>
-    <p>Compare a baseline with a candidate build to see which tests need attention. Files are processed in this browser.</p>
-    <section class="api-card" aria-labelledby="actions-title">
+    </section>
+    <section class="api-card" aria-labelledby="actions-title" hidden>
       <h2 id="actions-title">GitHub Actions</h2>
       <p>Compare the two most recent completed pushes to ReleaseRadar’s main branch in <a href="https://github.com/kallurayaankit/release-radar/actions/workflows/vercel.yml">Vercel application checks</a>.</p>
       <form id="actions-form">
@@ -41,7 +47,9 @@
       <form id="github-logout" action="/api/actions/logout" method="post" hidden><button>Sign out of Compare runs</button></form>
       <p id="actions-status" role="status"></p>
     </section>
-    <section class="api-card" aria-label="Choose test reports">
+    <section class="api-card" aria-label="Choose test reports" hidden>
+      <h2 id="junit-title">Choose JUnit reports</h2>
+      <p>Both files are processed in your browser.</p>
       <div class="report-inputs">
         <label>Baseline JUnit XML<input type="file" id="baseline" accept=".xml,application/xml,text/xml"></label>
         <label>Candidate JUnit XML<input type="file" id="candidate" accept=".xml,application/xml,text/xml"></label>
@@ -58,22 +66,22 @@
       <button id="previous">Previous</button> <button id="next">Next</button> <button id="download">Download full comparison</button>
     </section>
     <section class="api-card" aria-labelledby="playwright-title">
-      <h2 id="playwright-title">Compare Playwright reports</h2>
-      <p>Use two public Playwright HTML reports from raw GitHub URLs pinned to full commit SHAs. For sharded jobs, compare the merged reports when available.</p>
+      <h2 id="playwright-title">Playwright reports</h2>
+      <p>Paste two public HTML report URLs from raw.githubusercontent.com, each pinned to a full commit SHA.</p>
       <form id="pw-form">
         <div class="report-inputs">
-          <label>Baseline Playwright report<input name="baselineUrl" type="url" maxlength="1000" required></label>
-          <label>Candidate Playwright report<input name="candidateUrl" type="url" maxlength="1000" required></label>
+          <label>Baseline Playwright report<input name="baselineUrl" type="url" placeholder="Earlier report URL" maxlength="1000" required></label>
+          <label>Candidate Playwright report<input name="candidateUrl" type="url" placeholder="Later report URL" maxlength="1000" required></label>
         </div>
         <div class="action-row"><button class="primary" type="submit">Compare Playwright reports</button><button id="pw-example" type="button">Try archived CI runs</button></div>
       </form>
       <p id="pw-status" role="status"></p>
       <div id="pw-results" hidden>
-        <h3>Report differences</h3>
-        <p id="pw-counts"></p>
+        <div class="report-heading"><h3>Report differences</h3><span id="pw-totals"></span></div>
+        <div id="pw-counts" role="group" aria-label="Filter by finding"></div>
         <ul id="pw-projects"></ul>
         <details><summary>Report sources</summary><ul id="pw-sources"></ul></details>
-        <div class="report-scroll">
+        <div class="report-scroll" id="pw-table">
           <table aria-label="Playwright test differences"><thead><tr><th scope="col">Test</th><th scope="col">Baseline</th><th scope="col">Candidate</th><th scope="col">Finding</th></tr></thead><tbody id="pw-rows"></tbody></table>
         </div>
         <p id="pw-page"></p>
